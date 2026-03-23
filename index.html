@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐟 マグロ育成ゲーム</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg:      #0a0f1e;
+    --bg2:     #111827;
+    --bg3:     #1a2236;
+    --border:  #1e3a5f;
+    --cyan:    #00e5ff;
+    --blue:    #4488ff;
+    --magenta: #ff44cc;
+    --yellow:  #ffd700;
+    --red:     #ff4455;
+    --green:   #44ff88;
+    --gray:    #556677;
+    --white:   #e8f0fe;
+    --text:    #c8d8f0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(0,100,200,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(0,200,255,0.05) 0%, transparent 50%);
+  }
+
+  /* ════════ タイトル画面 ════════ */
+  #screen-title {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding-top: 48px;
+  }
+  .title-logo { text-align: center; }
+  .title-fish { font-size: 4rem; animation: bob 2s ease-in-out infinite; display: block; margin-bottom: 8px; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .title-logo h1 {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: 0 0 24px rgba(0,229,255,0.7), 0 0 48px rgba(0,229,255,0.3);
+    letter-spacing: 0.15em;
+  }
+  .title-logo .sub { font-size: 0.9rem; color: var(--gray); margin-top: 6px; font-family: 'Share Tech Mono', monospace; }
+
+  .save-box {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--yellow);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 0 16px rgba(255,215,0,0.1);
+  }
+  .save-box h3 { color: var(--yellow); font-size: 0.85rem; margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; }
+  .save-info { font-size: 1rem; line-height: 2; }
+  .save-info span { color: var(--cyan); font-weight: 700; }
+
+  .menu-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid;
+    background: transparent;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .menu-btn:active { transform: scale(0.97); }
+  .btn-cyan   { border-color: var(--cyan);   color: var(--cyan);   }
+  .btn-cyan:hover   { background: rgba(0,229,255,0.1);  box-shadow: 0 0 16px rgba(0,229,255,0.3); }
+  .btn-yellow { border-color: var(--yellow); color: var(--yellow); }
+  .btn-yellow:hover { background: rgba(255,215,0,0.1);  box-shadow: 0 0 16px rgba(255,215,0,0.3); }
+  .btn-gray   { border-color: var(--gray);   color: var(--gray);   }
+  .btn-gray:hover   { background: rgba(85,102,119,0.2); }
+
+  .name-input-wrap { width: 100%; }
+  .name-input-wrap label { display: block; font-size: 0.9rem; color: var(--gray); margin-bottom: 8px; }
+  .name-input-wrap input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--white);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1.1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input-wrap input:focus { border-color: var(--cyan); }
+
+  /* ════════ メイン画面 ════════ */
+  #screen-main {
+    width: 100%;
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* PC: 2カラムグリッド */
+  @media (min-width: 700px) {
+    #screen-main {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "hdr       hdr"
+        "fisharea  right"
+        "msg       msg"
+        "actions   actions";
+    }
+    .hdr          { grid-area: hdr; }
+    .fish-area    { grid-area: fisharea; min-height: 300px; height: auto; }
+    .right-panel  { grid-area: right; display: flex; flex-direction: column; gap: 12px; }
+    .msg-box      { grid-area: msg; }
+    .actions      { grid-area: actions; }
+  }
+
+  /* ヘッダー */
+  .hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 20px;
+  }
+  .hdr-name  { font-size: 1.3rem; font-weight: 700; color: var(--white); }
+  .hdr-stage { font-size: 0.85rem; color: var(--cyan); font-family: 'Share Tech Mono', monospace; margin-top: 2px; }
+  .turns-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--green);
+    text-align: right;
+    line-height: 1;
+  }
+  .turns-display.warn   { color: var(--yellow); }
+  .turns-display.danger { color: var(--red); animation: pulse 0.8s ease-in-out infinite; }
+  .turns-label { font-size: 0.7rem; color: var(--gray); text-align: right; margin-top: 2px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* マグロ画像エリア */
+  .fish-area {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .fish-area img {
+    max-height: 220px;
+    max-width: 90%;
+    object-fit: contain;
+    transition: opacity 0.3s;
+    filter: drop-shadow(0 4px 24px rgba(0,229,255,0.25));
+  }
+  .fish-area img.swimming {
+    animation: swim 2.8s ease-in-out;
+    position: absolute;
+  }
+  @keyframes swim {
+    0%   { transform: translateX(-150%) scaleX(-1); opacity: 0; }
+    10%  { opacity: 1; }
+    45%  { transform: translateX(70%)  scaleX(-1); }
+    50%  { transform: translateX(70%)  scaleX(1); }
+    90%  { opacity: 1; }
+    100% { transform: translateX(-150%) scaleX(1); opacity: 0; }
+  }
+  .fish-area::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: 18px;
+  }
+  .fish-area.evolve-flash::after { animation: flash 0.6s ease-out; }
+  @keyframes flash { 0%{opacity:0.85} 100%{opacity:0} }
+
+  /* 成長プログレス */
+  .progress-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--gray);
+    margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .progress-bar-outer { height: 12px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+  .progress-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 10px rgba(0,229,255,0.5);
+  }
+
+  /* ステータス */
+  .stats {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 20px;
+  }
+  .stat-row { display: flex; flex-direction: column; gap: 4px; }
+  .stat-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--gray);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .stat-label span:last-child { color: var(--white); font-size: 0.9rem; }
+  .stat-bar-outer { height: 8px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+  .stat-bar-inner { height: 100%; border-radius: 99px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+  .bar-fat      { background: linear-gradient(90deg,#ff8800,#ffcc00); }
+  .bar-muscle   { background: linear-gradient(90deg,#4488ff,#00aaff); }
+  .bar-health   { background: linear-gradient(90deg,#44ff88,#00ffcc); }
+  .bar-marbling { background: linear-gradient(90deg,#ff44cc,#ff88ff); }
+
+  /* メッセージ */
+  .msg-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 1rem;
+    min-height: 52px;
+    line-height: 1.6;
+    transition: border-left-color 0.3s;
+  }
+
+  /* アクションボタン */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 700px) {
+    .actions { grid-template-columns: repeat(5, 1fr); }
+    .action-btn.swim-btn { grid-column: auto; }
+  }
+  .action-btn {
+    padding: 18px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .action-btn:hover:not(:disabled) {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0,229,255,0.06);
+    box-shadow: 0 0 12px rgba(0,229,255,0.15);
+    transform: translateY(-2px);
+  }
+  .action-btn:active:not(:disabled) { transform: scale(0.96); }
+  .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .action-btn .eff {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--gray);
+    font-weight: 400;
+    margin-top: 4px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .action-btn.swim-btn { grid-column: 1 / -1; }
+
+  /* ════════ 結果画面 ════════ */
+  #screen-result {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 48px;
+  }
+  .result-header { text-align: center; padding: 24px 0 8px; }
+  .result-header h2 { font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 900; letter-spacing: 0.2em; }
+  .result-header .result-sub { font-size: 0.9rem; color: var(--gray); margin-top: 4px; font-family: 'Share Tech Mono', monospace; }
+  .result-fish {
+    display: flex; justify-content: center; align-items: center;
+    height: 280px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+  }
+  .result-fish img {
+    max-height: 240px; max-width: 90%; object-fit: contain;
+    filter: drop-shadow(0 4px 32px rgba(255,255,255,0.12));
+    animation: reveal 0.8s cubic-bezier(.4,0,.2,1) both;
+  }
+  @keyframes reveal { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  .result-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .result-card h3 { font-size: 0.8rem; color: var(--gray); font-family: 'Share Tech Mono', monospace; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 1rem; border-bottom: 1px solid rgba(30,58,95,0.5); }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .label { color: var(--gray); font-size: 0.85rem; }
+  .result-row .value { font-weight: 700; color: var(--white); }
+  .result-row .value.big { font-size: 1.6rem; color: var(--yellow); font-family: 'Share Tech Mono', monospace; text-shadow: 0 0 12px rgba(255,215,0,0.4); }
+  .species-name { font-size: 1.5rem; font-weight: 900; text-align: center; padding: 10px 0; }
+  .species-desc { font-size: 0.9rem; color: var(--gray); text-align: center; line-height: 1.6; padding-bottom: 4px; }
+  .stars { font-size: 1.2rem; letter-spacing: 2px; }
+
+  /* ランキング */
+  .ranking-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .ranking-wrap h3 { font-size: 0.85rem; color: var(--yellow); font-family: 'Share Tech Mono', monospace; margin-bottom: 14px; }
+  .rank-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(30,58,95,0.5); font-size: 0.9rem; }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-medal { font-size: 1.2rem; min-width: 32px; text-align: center; font-family: 'Share Tech Mono', monospace; color: var(--gray); }
+  .rank-info { flex: 1; }
+  .rank-name { font-weight: 700; color: var(--white); }
+  .rank-detail { font-size: 0.75rem; color: var(--gray); font-family: 'Share Tech Mono', monospace; margin-top: 2px; }
+  .rank-score { font-family: 'Share Tech Mono', monospace; color: var(--yellow); font-weight: 700; font-size: 1rem; }
+
+  /* ════════ ランキング画面 ════════ */
+  #screen-ranking { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px; }
+
+  /* ════════ オーバーレイ ════════ */
+  .overlay {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; gap: 20px;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .overlay.show { opacity: 1; pointer-events: all; }
+  #evolve-overlay { background: rgba(0,0,0,0.88); }
+  #evolve-overlay h2 { font-size: 2.4rem; font-weight: 900; color: var(--cyan); text-shadow: 0 0 32px rgba(0,229,255,0.9); letter-spacing: 0.2em; animation: zoomin 0.5s cubic-bezier(.4,0,.2,1) both; }
+  #evolve-overlay img { max-height: 240px; filter: drop-shadow(0 0 32px rgba(0,229,255,0.7)); animation: zoomin 0.6s 0.1s cubic-bezier(.4,0,.2,1) both; }
+  #evolve-overlay p { color: var(--text); font-size: 1.1rem; animation: zoomin 0.5s 0.2s both; }
+  @keyframes zoomin { from{opacity:0;transform:scale(0.4)} to{opacity:1;transform:scale(1)} }
+  #dead-overlay { background: rgba(0,0,0,0.92); }
+  #dead-overlay h2 { font-size: 2rem; color: var(--red); font-weight: 900; }
+  #dead-overlay img { max-height: 180px; filter: grayscale(0.4) drop-shadow(0 0 24px rgba(255,68,85,0.5)); }
+  #dead-overlay p { color: var(--gray); font-size: 1rem; }
+
+  .hidden { display: none !important; }
+
+  /* BGMボタン */
+  #bgm-btn {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--cyan);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    transition: all 0.2s;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  }
+  #bgm-btn:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.3); }
+  #bgm-btn.muted { color: var(--gray); border-color: var(--gray); }
+</style>
+</head>
+<body>
+
+<!-- ════ タイトル画面 ════ -->
+<div id="screen-title">
+  <div class="title-logo">
+    <span class="title-fish">🐟</span>
+    <h1>マグロ育成ゲーム</h1>
+    <div class="sub">TUNA GROWING GAME — 100 TURNS</div>
+  </div>
+  <div id="save-box" class="save-box hidden">
+    <h3>▶ SAVE DATA</h3>
+    <div class="save-info" id="save-info"></div>
+  </div>
+  <div id="name-input-wrap" class="name-input-wrap hidden">
+    <label>マグロの名前をつけよう！（空白でマグロ太郎）</label>
+    <input type="text" id="name-input" placeholder="マグロ太郎" maxlength="20">
+  </div>
+  <button id="btn-continue"  class="menu-btn btn-cyan   hidden">▶ コンティニュー</button>
+  <button id="btn-new-start" class="menu-btn btn-cyan   hidden">▶ スタート！</button>
+  <button id="btn-new"       class="menu-btn btn-yellow hidden">↺ 新しくはじめる</button>
+  <button id="btn-ranking-t" class="menu-btn btn-gray   hidden">🏆 ランキング</button>
+</div>
+
+<!-- ════ メイン画面 ════ -->
+<div id="screen-main" class="hidden">
+  <div class="hdr">
+    <div>
+      <div class="hdr-name"  id="hdr-name"></div>
+      <div class="hdr-stage" id="hdr-stage"></div>
+    </div>
+    <div>
+      <div class="turns-display" id="turns-display"></div>
+      <div class="turns-label">ターン残り</div>
+    </div>
+  </div>
+
+  <div class="fish-area" id="fish-area">
+    <img id="fish-img" src="" alt="マグロ">
+  </div>
+
+  <!-- PC時は右パネルに stats + progress をまとめる -->
+  <div class="right-panel">
+    <div class="stats">
+      <div class="stat-row">
+        <div class="stat-label"><span>🔥 脂質</span><span id="val-fat">0</span></div>
+        <div class="stat-bar-outer"><div class="stat-bar-inner bar-fat" id="bar-fat"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>💪 筋肉</span><span id="val-muscle">0</span></div>
+        <div class="stat-bar-outer"><div class="stat-bar-inner bar-muscle" id="bar-muscle"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>❤️ 体力</span><span id="val-health">0</span></div>
+        <div class="stat-bar-outer"><div class="stat-bar-inner bar-health" id="bar-health"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>✨ 霜降り</span><span id="val-marbling">0</span></div>
+        <div class="stat-bar-outer"><div class="stat-bar-inner bar-marbling" id="bar-marbling"></div></div>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="prog-label">えさ進捗</span>
+        <span id="prog-count"></span>
+      </div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="prog-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg-box" id="msg-box">マグロを育てよう！</div>
+
+  <div class="actions">
+    <button class="action-btn" id="btn-feed">
+      🐠 えさをあげる<span class="eff">脂質+8 / 体力-8 / 霜降り-2</span>
+    </button>
+    <button class="action-btn" id="btn-exercise">
+      🏃 運動させる<span class="eff">筋肉+12 / 脂質-8 / 体力-12 / 霜降り-5</span>
+    </button>
+    <button class="action-btn" id="btn-rest">
+      😴 休ませる<span class="eff">体力+30</span>
+    </button>
+    <button class="action-btn" id="btn-massage">
+      💆 マッサージ<span class="eff">霜降り+18 / 筋肉-4 / 体力-2</span>
+    </button>
+    <button class="action-btn swim-btn" id="btn-swim">
+      🌊 泳がせる<span class="eff">筋肉+6 / 脂質-3 / 体力+8 / 霜降り-2</span>
+    </button>
+  </div>
+</div>
+
+<!-- ════ 結果画面 ════ -->
+<div id="screen-result" class="hidden">
+  <div class="result-header">
+    <h2 id="result-title"></h2>
+    <div class="result-sub" id="result-sub"></div>
+  </div>
+  <div class="result-fish"><img id="result-fish-img" src="" alt=""></div>
+  <div class="result-card">
+    <h3>▶ 鑑定結果</h3>
+    <div class="result-row"><span class="label">名前</span><span class="value" id="res-name"></span></div>
+    <div class="result-row" style="flex-direction:column;align-items:center;gap:4px">
+      <div class="species-name" id="res-species"></div>
+      <div class="species-desc" id="res-desc"></div>
+    </div>
+    <div class="result-row"><span class="label">体重</span><span class="value" id="res-weight"></span></div>
+    <div class="result-row"><span class="label">脂質 / 筋肉 / 体力</span><span class="value" id="res-stats"></span></div>
+    <div class="result-row">
+      <span class="label">霜降り度</span>
+      <span class="value"><span class="stars" id="res-stars"></span> <span id="res-marbling" style="font-size:0.85rem;color:var(--gray)"></span></span>
+    </div>
+    <div class="result-row"><span class="label">スコア</span><span class="value big" id="res-score"></span></div>
+  </div>
+  <div class="ranking-wrap" id="result-ranking"></div>
+  <button class="menu-btn btn-cyan" id="btn-result-new">↺ もう一度プレイ</button>
+</div>
+
+<!-- ════ ランキング画面 ════ -->
+<div id="screen-ranking" class="hidden">
+  <div class="result-header"><h2 style="color:var(--yellow)">🏆 ランキング</h2></div>
+  <div class="ranking-wrap" id="ranking-list"></div>
+  <button class="menu-btn btn-gray" id="btn-ranking-back">← もどる</button>
+</div>
+
+<!-- ════ 進化オーバーレイ ════ -->
+<div id="evolve-overlay" class="overlay">
+  <h2>🎉 進化！</h2>
+  <img id="evolve-img" src="" alt="">
+  <p id="evolve-name"></p>
+  <p style="color:var(--gray);font-size:0.85rem">タップして続ける</p>
+</div>
+
+<!-- ════ 死亡オーバーレイ ════ -->
+<div id="dead-overlay" class="overlay">
+  <h2>💀 体力が尽きた…</h2>
+  <img src="image/Skeleton Tuna.png" alt="骨マグロ">
+  <p>体力が0になってしまった！</p>
+  <p style="color:var(--gray);font-size:0.8rem">タップして続ける</p>
+</div>
+
+<!-- BGMボタン -->
+<button id="bgm-btn" title="BGM ON/OFF">🎵</button>
+
+<script>
+// ════════════════════════════════════════
+//  BGM (MP3)
+// ════════════════════════════════════════
+const bgmAudio = new Audio('Deep Current Idle.mp3');
+bgmAudio.loop   = true;
+bgmAudio.volume = 0.5;
+let bgmMuted   = false;
+let bgmStarted = false;
+
+function startBGM(){
+  if(bgmStarted) return;
+  bgmStarted = true;
+  bgmAudio.play().catch(()=>{});
+}
+
+function setBGMMute(muted){
+  bgmMuted = muted;
+  bgmAudio.muted = muted;
+  document.getElementById('bgm-btn').textContent = muted ? '🔇' : '🎵';
+  document.getElementById('bgm-btn').classList.toggle('muted', muted);
+}
+
+document.getElementById('bgm-btn').addEventListener('click',()=>{
+  if(!bgmStarted) startBGM();
+  setBGMMute(!bgmMuted);
+});
+
+// ════════════════════════════════════════
+//  効果音 (Web Audio API — ファイル不要！)
+// ════════════════════════════════════════
+let _actx = null;
+function getACtx(){
+  if(!_actx) _actx = new (window.AudioContext || window.webkitAudioContext)();
+  return _actx;
+}
+
+function playSound(type){
+  try{
+    const ctx = getACtx();
+    if(ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+
+    const osc = (freq, type_='sine', start=0, dur=0.2, vol=0.15, freqEnd=null) => {
+      const o  = ctx.createOscillator();
+      const gn = ctx.createGain();
+      o.connect(gn); gn.connect(ctx.destination);
+      o.type = type_;
+      o.frequency.setValueAtTime(freq, now+start);
+      if(freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, now+start+dur);
+      gn.gain.setValueAtTime(vol, now+start);
+      gn.gain.exponentialRampToValueAtTime(0.001, now+start+dur);
+      o.start(now+start); o.stop(now+start+dur+0.05);
+    };
+
+    switch(type){
+      case 'feed':
+        // ぽこっ × 2
+        osc(520,'sine',0,   0.13, 0.18, 320);
+        osc(520,'sine',0.13,0.13, 0.14, 320);
+        break;
+      case 'exercise':
+        // ドドド
+        [0,0.1,0.2].forEach((t,i)=> osc(180-i*20,'square',t,0.1,0.12,80));
+        break;
+      case 'rest':
+        // ふわ〜
+        osc(300,'sine',0,0.8,0.14,380);
+        break;
+      case 'massage':
+        // トリル
+        [0,0.07,0.14,0.21,0.28,0.35].forEach((t,i)=>
+          osc(i%2===0?440:520,'sine',t,0.08,0.10));
+        break;
+      case 'swim': {
+        // ざぶん（ノイズ）
+        const buf = ctx.createBuffer(1, ctx.sampleRate*0.4, ctx.sampleRate);
+        const d   = buf.getChannelData(0);
+        for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*0.15));
+        const src  = ctx.createBufferSource(); src.buffer = buf;
+        const filt = ctx.createBiquadFilter(); filt.type='bandpass'; filt.frequency.value=800; filt.Q.value=0.5;
+        const gn   = ctx.createGain(); gn.gain.value=0.3;
+        src.connect(filt); filt.connect(gn); gn.connect(ctx.destination);
+        src.start(now);
+        break;
+      }
+      case 'evolve':
+        // キラキラ上昇
+        [523,659,784,1047,1319,1568].forEach((f,i)=> osc(f,'sine',i*0.1,0.25,0.16));
+        break;
+      case 'dead':
+        // ざーん下降
+        osc(300,'sawtooth',0,1.1,0.15,60);
+        break;
+      case 'result':
+        // ファンファーレ
+        [[523,0],[659,0.2],[784,0.4],[1047,0.6],[784,0.85],[1047,1.0]]
+          .forEach(([f,t])=> osc(f,'triangle',t,0.25,0.18));
+        break;
+      case 'btn':
+        osc(600,'sine',0,0.08,0.08,400);
+        break;
+    }
+  }catch(e){ /* 無音でも続行 */ }
+}
+
+// ════════════════════════════════════════
+//  定数・データ
+// ════════════════════════════════════════
+const TURNS_MAX = 100;
+
+const STAGES = [
+  { name:"ちびマグロ", need:5,    img:"image/baby.png",          msg:"かわいい！えさをあげて育てよう！" },
+  { name:"こマグロ",   need:8,    img:"image/kids.png",          msg:"だんだんマグロっぽくなってきた！" },
+  { name:"マグロ",     need:12,   img:"image/little_child.png",  msg:"立派なマグロに育ってきてる！" },
+  { name:"大マグロ",   need:18,   img:"image/rarge_child.png",   msg:"でっかくなったね！完全体まであと少し！" },
+  { name:"超大マグロ", need:25,   img:"image/youth.png",         msg:"ほぼ完成形！最後まで大切に！" },
+  { name:"完成マグロ", need:null, img:"image/adult.png",         msg:"完成！どんなマグロになったかな？" },
+];
+
+const SPECIES = [
+  { name:"幻の本マグロ",   img:"image/The legendary tuna.png",    mult:3.0, color:"#ff44cc",
+    cond:(f,mu,h,ma)=>mu>=75&&ma>=80&&h>=60, desc:"超レア！筋肉・霜降り・体力が完璧な伝説のマグロ！" },
+  { name:"大間の本マグロ", img:"image/bluefin tuna.png",          mult:2.5, color:"#ff4455",
+    cond:(f,mu,h,ma)=>f>=80&&ma>=65,          desc:"最高級ブランド！脂と霜降りが絶品！" },
+  { name:"ミナミマグロ",   img:"image/Southern Bluefin Tuna.png", mult:2.0, color:"#ff44cc",
+    cond:(f,mu,h,ma)=>f>=60&&ma>=45,          desc:"南の高級マグロ！豊かな脂と霜降りが自慢！" },
+  { name:"メバチマグロ",   img:"image/Bigeye tuna.png",           mult:1.5, color:"#4488ff",
+    cond:(f,mu,h,ma)=>mu>=50&&f<80&&ma>=30,   desc:"バランス抜群！運動と霜降りで差がつく実力派！" },
+  { name:"キハダマグロ",   img:"image/Yellowfin tuna.png",        mult:1.3, color:"#ffd700",
+    cond:(f,mu,h,ma)=>mu>=60&&f<50,           desc:"筋肉質でさっぱり！運動で鍛えたスポーツマン！" },
+  { name:"ビンナガマグロ", img:"image/Albacore tuna.png",         mult:1.0, color:"#00e5ff",
+    cond:(f,mu,h,ma)=>mu>=50&&f<30,           desc:"細身で筋肉質。シーチキンの原料にもなる！" },
+  { name:"やせマグロ",     img:"image/Emaciated tuna.png",        mult:0.5, color:"#556677",
+    cond:(f,mu,h,ma)=>f<20,                   desc:"えさが足りなかった…次はもっと大切に育てよう。" },
+  { name:"ふつうのマグロ", img:"image/normal_tuna.png",           mult:1.0, color:"#e8f0fe",
+    cond:()=>true,                             desc:"バランスよく育ったマグロ。悪くはない！" },
+];
+
+const FOODS    = ["イワシ","アジ","サバ","エビ","イカ","サンマ","ニシン","カツオ","クリルえさ"];
+const EAT_MSGS = ["むしゃむしゃ…","もぐもぐ…","ぱくぱく…","がつがつ…","ごくごく…"];
+
+const clamp = (v,lo=0,hi=100) => Math.max(lo,Math.min(hi,v));
+
+// ════════════════════════════════════════
+//  ゲーム状態
+// ════════════════════════════════════════
+let G = {};
+function newGame(name){ G={name:name||"マグロ太郎",stageIdx:0,fed:0,turnsLeft:TURNS_MAX,fat:20,muscle:10,health:80,marbling:0}; }
+function saveGame(){ localStorage.setItem('maguro_save',JSON.stringify(G)); }
+function loadGame(){ const s=localStorage.getItem('maguro_save'); return s?JSON.parse(s):null; }
+function deleteSave(){ localStorage.removeItem('maguro_save'); }
+function addRanking(e){ let r=JSON.parse(localStorage.getItem('maguro_ranking')||'[]'); r.push(e); r.sort((a,b)=>b.score-a.score); r=r.slice(0,10); localStorage.setItem('maguro_ranking',JSON.stringify(r)); }
+function getRanking(){ return JSON.parse(localStorage.getItem('maguro_ranking')||'[]'); }
+
+// ════════════════════════════════════════
+//  UI
+// ════════════════════════════════════════
+const $  = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+function hideAll(){ ['screen-title','screen-main','screen-result','screen-ranking'].forEach(hide); }
+
+function setMsg(txt,color=''){
+  $('msg-box').textContent=txt;
+  $('msg-box').style.borderLeftColor=color||'var(--cyan)';
+}
+
+function marblingStars(m){ const n=Math.floor(m/20); return '★'.repeat(n)+'☆'.repeat(5-n); }
+
+function updateUI(){
+  const st = STAGES[G.stageIdx];
+  $('hdr-name').textContent  = G.name;
+  $('hdr-stage').textContent = `Lv.${G.stageIdx} ${st.name}`;
+
+  const td=$('turns-display');
+  td.textContent=G.turnsLeft;
+  td.className='turns-display'+(G.turnsLeft<=10?' danger':G.turnsLeft<=25?' warn':'');
+
+  $('fish-img').src=st.img;
+
+  const done=G.stageIdx>=STAGES.length-1;
+  if(done){
+    $('prog-label').textContent='🎉 完成マグロ！';
+    $('prog-count').textContent='';
+    $('prog-bar').style.width='100%';
+  } else {
+    const pct=Math.min(100,G.fed/st.need*100);
+    $('prog-label').textContent=`えさ進捗（${st.name}→次へ）`;
+    $('prog-count').textContent=`${G.fed}/${st.need}`;
+    $('prog-bar').style.width=pct+'%';
+  }
+
+  ['fat','muscle','health','marbling'].forEach(k=>{
+    $('val-'+k).textContent=G[k];
+    $('bar-'+k).style.width=G[k]+'%';
+  });
+
+  $('btn-feed').disabled     = G.health<=0;
+  $('btn-exercise').disabled = G.health<=15;
+  $('btn-rest').disabled     = G.health>=100;
+}
+
+// ════════════════════════════════════════
+//  アクション
+// ════════════════════════════════════════
+function spendTurn(){ G.turnsLeft--; saveGame(); }
+function applyStats(d){
+  if(d.fat!==undefined)      G.fat      =clamp(G.fat+d.fat);
+  if(d.muscle!==undefined)   G.muscle   =clamp(G.muscle+d.muscle);
+  if(d.health!==undefined)   G.health   =clamp(G.health+d.health);
+  if(d.marbling!==undefined) G.marbling =clamp(G.marbling+d.marbling);
+}
+function checkEvolution(){
+  if(G.stageIdx>=STAGES.length-1) return false;
+  if(G.fed>=STAGES[G.stageIdx].need){ G.stageIdx++; G.fed=0; return true; }
+  return false;
+}
+
+function actionFeed(){
+  if(G.health<=0){ setMsg('体力が足りなくて食べられない！休ませてね。','var(--red)'); return; }
+  playSound('feed');
+  applyStats({fat:+8,health:-8,marbling:-2}); G.fed++; spendTurn();
+  if(checkEvolution()){ updateUI(); playSound('evolve'); showEvolveOverlay(G.stageIdx>=STAGES.length-1); return; }
+  setMsg(`${FOODS[Math.floor(Math.random()*FOODS.length)]}を${EAT_MSGS[Math.floor(Math.random()*EAT_MSGS.length)]}  脂質↑ 体力↓  残り${G.turnsLeft}ターン`,'var(--yellow)');
+  updateUI(); checkGameOver();
+}
+function actionExercise(){
+  if(G.health<=15){ setMsg('体力が低すぎて運動できない！休ませてね。','var(--red)'); return; }
+  playSound('exercise');
+  applyStats({muscle:+12,fat:-8,health:-12,marbling:-5}); spendTurn();
+  setMsg(`激しく運動した！  筋肉↑↑ 脂質↓ 体力↓ 霜降り↓  残り${G.turnsLeft}ターン`,'var(--blue)');
+  updateUI(); checkGameOver();
+}
+function actionRest(){
+  if(G.health>=100){ setMsg('もう体力は満タンだよ！','var(--green)'); return; }
+  playSound('rest');
+  applyStats({health:+30}); spendTurn();
+  setMsg(`ぐっすり休んだ！  体力↑↑  残り${G.turnsLeft}ターン`,'var(--green)');
+  updateUI(); checkGameOver();
+}
+function actionMassage(){
+  playSound('massage');
+  applyStats({marbling:+18,muscle:-4,health:-2}); spendTurn();
+  setMsg(`丁寧にマッサージ！  霜降り↑↑ 筋肉↓ 体力↓  残り${G.turnsLeft}ターン`,'var(--magenta)');
+  updateUI(); checkGameOver();
+}
+function actionSwim(){
+  const img=$('fish-img');
+  img.classList.add('swimming');
+  playSound('swim');
+  setTimeout(()=>img.classList.remove('swimming'),2800);
+  applyStats({muscle:+6,fat:-3,health:+8,marbling:-2}); spendTurn();
+  setMsg(`気持ちよさそうに泳いだ！  筋肉↑ 脂質↓ 体力↑ 霜降り↓  残り${G.turnsLeft}ターン`,'var(--cyan)');
+  updateUI(); setTimeout(checkGameOver,2900);
+}
+function checkGameOver(){
+  if(G.health<=0){ playSound('dead'); showDeadOverlay(); return; }
+  if(G.turnsLeft<=0){ playSound('result'); setTimeout(()=>showResult(G.stageIdx>=STAGES.length-1),400); }
+}
+
+// ════════════════════════════════════════
+//  オーバーレイ
+// ════════════════════════════════════════
+function showEvolveOverlay(isComplete){
+  const st=STAGES[G.stageIdx];
+  $('evolve-img').src=st.img;
+  $('evolve-name').textContent=isComplete?`🎉 ${st.name} 完成！`:`✨ ${st.name} に進化！`;
+  $('evolve-overlay').querySelector('h2').textContent=isComplete?'🎊 完成マグロ！':'🎉 進化！';
+  $('evolve-overlay').classList.add('show');
+  $('fish-area').classList.add('evolve-flash');
+  setTimeout(()=>$('fish-area').classList.remove('evolve-flash'),700);
+  const dismiss=()=>{
+    $('evolve-overlay').classList.remove('show');
+    $('evolve-overlay').removeEventListener('click',dismiss);
+    if(isComplete) showResult(true);
+    else{ setMsg(`【${st.name}】に進化！残り${G.turnsLeft}ターン。${st.msg}`,'var(--cyan)'); updateUI(); }
+  };
+  $('evolve-overlay').addEventListener('click',dismiss);
+}
+function showDeadOverlay(){
+  $('dead-overlay').classList.add('show');
+  const dismiss=()=>{
+    $('dead-overlay').classList.remove('show');
+    $('dead-overlay').removeEventListener('click',dismiss);
+    G.health=30; saveGame();
+    setMsg('なんとか生き返った…体力が少し回復したよ。休ませてあげて！','var(--red)');
+    updateUI();
+  };
+  $('dead-overlay').addEventListener('click',dismiss);
+}
+
+// ════════════════════════════════════════
+//  結果・ランキング
+// ════════════════════════════════════════
+function calcWeight(){ return clamp(Math.round(100+G.fat*2+G.muscle),30,600); }
+function determineSpecies(){ return SPECIES.find(s=>s.cond(G.fat,G.muscle,G.health,G.marbling))||SPECIES[SPECIES.length-1]; }
+
+function showResult(finished){
+  deleteSave(); hideAll(); show('screen-result');
+  const sp=determineSpecies(), w=calcWeight();
+  const mult=finished?sp.mult:sp.mult*0.4;
+  const score=Math.round(w*mult+G.marbling*3);
+
+  $('result-title').textContent=finished?'マ グ ロ 完 成 ！':'タ イ ム ア ッ プ';
+  $('result-title').style.color=finished?'var(--cyan)':'var(--red)';
+  $('result-sub').textContent=finished?'COMPLETE!':'TIME IS UP';
+  $('result-fish-img').src=sp.img;
+  $('res-name').textContent=G.name;
+  $('res-species').textContent=sp.name; $('res-species').style.color=sp.color;
+  $('res-desc').textContent=sp.desc;
+  $('res-weight').textContent=w+' kg';
+  $('res-stats').textContent=`${G.fat} / ${G.muscle} / ${G.health}`;
+  $('res-stars').textContent=marblingStars(G.marbling);
+  $('res-marbling').textContent=`(${G.marbling}/100)`;
+  $('res-score').textContent=score.toLocaleString()+' pts';
+
+  addRanking({name:G.name,species:sp.name,weight:w,score,marbling:G.marbling,finished,date:new Date().toLocaleDateString('ja-JP')});
+  renderRankingHTML($('result-ranking'));
+}
+
+function renderRankingHTML(el){
+  const rows=getRanking();
+  if(!rows.length){ el.innerHTML='<h3>▶ RANKING</h3><p style="color:var(--gray)">まだデータなし</p>'; return; }
+  const medals=['🥇','🥈','🥉'];
+  el.innerHTML='<h3>▶ RANKING</h3>'+rows.map((r,i)=>`
+    <div class="rank-item">
+      <div class="rank-medal">${medals[i]||i+1}</div>
+      <div class="rank-info">
+        <div class="rank-name">${r.name}${r.finished?'':' <span style="color:var(--red);font-size:0.7rem">[未完成]</span>'}</div>
+        <div class="rank-detail">${r.species} / ${r.weight}kg / 霜降り${r.marbling} / ${r.date}</div>
+      </div>
+      <div class="rank-score">${r.score.toLocaleString()}</div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+//  タイトル・起動
+// ════════════════════════════════════════
+function showTitle(){
+  hideAll(); show('screen-title');
+  ['btn-continue','btn-new-start','btn-new','btn-ranking-t','save-box','name-input-wrap'].forEach(hide);
+  const save=loadGame();
+  if(save){
+    show('save-box');
+    const st=STAGES[save.stageIdx];
+    $('save-info').innerHTML=`名前：<span>${save.name}</span>　ステージ：<span>${st.name}</span><br>残りターン：<span>${save.turnsLeft}</span>　えさ：<span>${save.fed}</span>回<br>脂質：<span>${save.fat}</span>　筋肉：<span>${save.muscle}</span>　体力：<span>${save.health}</span>　霜降り：<span>${save.marbling}</span>`;
+    show('btn-continue'); show('btn-new'); show('btn-ranking-t');
+  } else {
+    show('name-input-wrap'); show('btn-new-start'); show('btn-ranking-t');
+  }
+}
+function startGame(){ hideAll(); show('screen-main'); updateUI(); setMsg(`${G.name}の育成スタート！${TURNS_MAX}ターンで最高のマグロを目指せ！`); startBGM(); }
+
+$('btn-continue').addEventListener('click',()=>{ playSound('btn'); G=loadGame(); startGame(); setMsg(`おかえり！残り${G.turnsLeft}ターン。${G.name}を育てよう！`,'var(--green)'); });
+$('btn-new-start').addEventListener('click',()=>{ playSound('btn'); newGame($('name-input').value.trim()); saveGame(); startGame(); });
+$('btn-new').addEventListener('click',()=>{ playSound('btn'); deleteSave(); hide('save-box'); hide('btn-continue'); hide('btn-new'); show('name-input-wrap'); show('btn-new-start'); $('name-input').value=''; });
+$('btn-ranking-t').addEventListener('click',()=>{ playSound('btn'); hideAll(); show('screen-ranking'); renderRankingHTML($('ranking-list')); });
+$('btn-ranking-back').addEventListener('click',()=>{ playSound('btn'); showTitle(); });
+$('btn-result-new').addEventListener('click',()=>{ playSound('btn'); showTitle(); });
+$('btn-feed').addEventListener('click',actionFeed);
+$('btn-exercise').addEventListener('click',actionExercise);
+$('btn-rest').addEventListener('click',actionRest);
+$('btn-massage').addEventListener('click',actionMassage);
+$('btn-swim').addEventListener('click',actionSwim);
+
+showTitle();
+</script>
+</body>
+</html>
